@@ -1,10 +1,19 @@
 from fastapi import FastAPI
+from database import engine
+from models import Base
+from routes.company import router as company_router
 from fastapi.middleware.cors import CORSMiddleware
+
 import yfinance as yf
 import numpy as np
 import pandas as pd
 
 app = FastAPI()
+
+Base.metadata.create_all(bind=engine)
+
+app.include_router(company_router)
+
 @app.get("/")
 def root():
     return {"message": "Financial Analysis API is running."}
