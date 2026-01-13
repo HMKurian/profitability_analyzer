@@ -5,7 +5,9 @@ import numpy as np
 import pandas as pd
 
 app = FastAPI()
-
+@app.get("/")
+def root():
+    return {"message": "Financial Analysis API is running."}
 # ------------------------
 # CORS (for Next.js)
 # ------------------------
