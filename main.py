@@ -221,27 +221,50 @@ def analyze_company(ticker: str):
 
     return {
         "ticker": ticker.upper(),
+
+        # High-level classification
         "profitable": profitable,
         "trajectory": trajectory,
+
+        # Raw financial facts (cached)
         "metrics": {
             "revenue_ttm": revenue,
             "net_income_ttm": net_income,
             "operating_income_ttm": operating_income,
             "operating_cash_flow_ttm": operating_cf,
             "free_cash_flow_ttm": free_cf,
-            "net_margin": float(net_margin),
-            "operating_margin": float(operating_margin),
-            "cash_runway_quarters": float(runway) if runway != float("inf") else None,
         },
+
+        # Derived ratios (computed on the spot)
+        "ratios": {
+            "net_margin": float(net_margin) if net_margin is not None else None,
+            "operating_margin": float(operating_margin) if operating_margin is not None else None,
+        },
+
+        # Liquidity analysis
+        "runway": {
+            "cash_runway_quarters": float(runway)
+            if runway not in (None, float("inf"))
+            else None
+        },
+
+        # Explanation layer
         "explanation": explanation,
+
+        # Diagnostics
         "red_flags": red_flags,
         "trends": trends,
-        "profitability_score": profitability_score,
-        "confidence": confidence,
         "turnaround_signals": turnaround_signals,
-        "potential_score": potential_score,
-        "potential_label": potential_label,
+
+        # Scoring
+        "scores": {
+            "profitability_score": profitability_score,
+            "potential_score": potential_score,
+            "potential_label": potential_label,
+            "confidence": confidence,
+        }
     }
+
 
 # ------------------------
 # API Route

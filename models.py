@@ -1,12 +1,14 @@
-from sqlalchemy import Column, String, DateTime, JSON
+from sqlalchemy import Column, Integer, String, DateTime, JSON
+from sqlalchemy.ext.declarative import declarative_base
 from datetime import datetime
-from database import Base
+
+Base = declarative_base()
 
 class FinancialCache(Base):
     __tablename__ = "financial_cache"
 
-    ticker = Column(String, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True, index=True)
+    ticker = Column(String, unique=True, index=True, nullable=False)
     data = Column(JSON, nullable=False)
     last_fetched_at = Column(DateTime, default=datetime.utcnow)
 
-    

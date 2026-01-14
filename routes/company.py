@@ -10,8 +10,13 @@ router = APIRouter(prefix="/company")
 
 CACHE_TTL = timedelta(hours=24)
 
-@router.get("/{ticker}")
+def safe_get(df, key):
+    """Safely get first value from DataFrame row, return None if missing"""
+    if df is None or key not in df.index:
+        return None
+    return df.loc[key].iloc[0]
 
+@router.get("/{ticker}")
 def get_company(ticker: str, db: Session = Depends(get_db)):
     ticker = ticker.upper()
     cached = db.query(FinancialCache).filter_by(ticker=ticker).first()
@@ -22,16 +27,17 @@ def get_company(ticker: str, db: Session = Depends(get_db)):
                 "source": "database",
                 "data": cached.data
             }
-    
+
     stock = yf.Ticker(ticker)
 
     data = {
         "ticker": ticker,
         "metrics": {
-            "revenue_ttm": stock.financials.loc["Total Revenue"].iloc[0],
-            "net_income_ttm": stock.financials.loc["Net Income"].iloc[0],
-            "operating_cash_flow_ttm": stock.cashflow.loc["Total Cash from Operating Activities"].iloc[0],
-
+            "revenue_ttm": safe_get(stock.financials, "Total Revenue") or 0,
+            "net_income_ttm": safe_get(stock.financials, "Net Income") or 0,
+            "operating_income_ttm": safe_get(stock.financials, "Operating Income"),
+            "operating_cash_flow_ttm": safe_get(stock.cashflow, "Total Cash from Operating Activities"),
+            "free_cash_flow_ttm": safe_get(stock.cashflow, "Free Cash Flow"),
         },
         "fetched_at": datetime.utcnow().isoformat()
     }
@@ -40,7 +46,10 @@ def get_company(ticker: str, db: Session = Depends(get_db)):
         cached.data = data
         cached.last_fetched_at = datetime.utcnow()
     else:
-        db.add(FinancialCache(ticker=ticker, data=data, last_fetched_at=datetime.utcnow()
+        db.add(FinancialCache(
+            ticker=ticker, 
+            data=data, 
+            last_fetched_at=datetime.utcnow()
         ))
 
     db.commit()
