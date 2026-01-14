@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 import yfinance as yf
 
 from models import FinancialCache
-from database import get_db
+from db import get_db
 
 router = APIRouter(prefix="/company")
 
