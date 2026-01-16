@@ -1,6 +1,9 @@
+import math
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
+from services.analysis import analyze_from_metrics
+
 import yfinance as yf
 
 from models import FinancialCache
@@ -10,6 +13,17 @@ router = APIRouter(prefix="/company")
 
 CACHE_TTL = timedelta(hours=24)
 
+
+def safe_float(value):
+    try:
+        val = float(value)
+        if math.isinf(val) or math.isnan(val):
+            return 0.0
+        return val
+    except (TypeError, ValueError):
+        return 0.0
+    
+    
 def safe_get(df, key):
     """Safely get first value from DataFrame row, return None if missing"""
     if df is None or key not in df.index:
@@ -19,42 +33,50 @@ def safe_get(df, key):
 @router.get("/{ticker}")
 def get_company(ticker: str, db: Session = Depends(get_db)):
     ticker = ticker.upper()
-    cached = db.query(FinancialCache).filter_by(ticker=ticker).first()
+    now = datetime.utcnow()
 
-    if cached:
-        if datetime.utcnow() - cached.last_fetched_at < CACHE_TTL:
-            return {
-                "source": "database",
-                "data": cached.data
-            }
+    cached = db.query(FinancialCache).filter_by(ticker=ticker).first()
+    
+    if (cached and cached.data and "metrics" in cached.data and cached.last_fetched_at and now - cached.last_fetched_at < CACHE_TTL):
+        metrics = cached.data["metrics"]
+        derived = analyze_from_metrics(ticker, metrics)
+        
+        return {
+            **cached.data,
+            **derived,
+            "source": "database"       
+        }
 
     stock = yf.Ticker(ticker)
 
+    metrics = {
+        "revenue_ttm": safe_float(safe_get(stock.financials, "Total Revenue")),
+        "net_income_ttm": safe_float(safe_get(stock.financials, "Net Income")),
+        "operating_income_ttm": safe_float(safe_get(stock.financials, "Operating Income")),
+        "operating_cash_flow_ttm": safe_float(safe_get(stock.cashflow, "Total Cash from Operating Activities")),
+        "free_cash_flow_ttm": safe_float(safe_get(stock.cashflow, "Free Cash Flow")),
+    }
     data = {
         "ticker": ticker,
-        "metrics": {
-            "revenue_ttm": safe_get(stock.financials, "Total Revenue") or 0,
-            "net_income_ttm": safe_get(stock.financials, "Net Income") or 0,
-            "operating_income_ttm": safe_get(stock.financials, "Operating Income"),
-            "operating_cash_flow_ttm": safe_get(stock.cashflow, "Total Cash from Operating Activities"),
-            "free_cash_flow_ttm": safe_get(stock.cashflow, "Free Cash Flow"),
-        },
-        "fetched_at": datetime.utcnow().isoformat()
+        "metrics": metrics,
+        "fetched_at": now.isoformat()
     }
 
     if cached:
         cached.data = data
-        cached.last_fetched_at = datetime.utcnow()
+        cached.last_fetched_at = now
     else:
         db.add(FinancialCache(
             ticker=ticker, 
             data=data, 
-            last_fetched_at=datetime.utcnow()
+            last_fetched_at=now
         ))
 
     db.commit()
 
+    derived = analyze_from_metrics(ticker, metrics)
     return {
-        "source": "fresh",
-        "data": data
+        **data,
+        **derived,
+        "source": "fresh"
     }
