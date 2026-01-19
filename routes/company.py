@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
 from services.analysis import analyze_from_metrics
+from services.stock_price import get_stock_price
 
 import yfinance as yf
 
@@ -41,42 +42,57 @@ def get_company(ticker: str, db: Session = Depends(get_db)):
         metrics = cached.data["metrics"]
         derived = analyze_from_metrics(ticker, metrics)
         
-        return {
+        data = {
             **cached.data,
             **derived,
             "source": "database"       
         }
-
-    stock = yf.Ticker(ticker)
-
-    metrics = {
-        "revenue_ttm": safe_float(safe_get(stock.financials, "Total Revenue")),
-        "net_income_ttm": safe_float(safe_get(stock.financials, "Net Income")),
-        "operating_income_ttm": safe_float(safe_get(stock.financials, "Operating Income")),
-        "operating_cash_flow_ttm": safe_float(safe_get(stock.cashflow, "Total Cash from Operating Activities")),
-        "free_cash_flow_ttm": safe_float(safe_get(stock.cashflow, "Free Cash Flow")),
-    }
-    data = {
-        "ticker": ticker,
-        "metrics": metrics,
-        "fetched_at": now.isoformat()
-    }
-
-    if cached:
-        cached.data = data
-        cached.last_fetched_at = now
     else:
-        db.add(FinancialCache(
-            ticker=ticker, 
-            data=data, 
-            last_fetched_at=now
-        ))
+        stock = yf.Ticker(ticker)
 
-    db.commit()
+        metrics = {
+            "revenue_ttm": safe_float(safe_get(stock.financials, "Total Revenue")),
+            "net_income_ttm": safe_float(safe_get(stock.financials, "Net Income")),
+            "operating_income_ttm": safe_float(safe_get(stock.financials, "Operating Income")),
+            "operating_cash_flow_ttm": safe_float(safe_get(stock.cashflow, "Total Cash from Operating Activities")),
+            "free_cash_flow_ttm": safe_float(safe_get(stock.cashflow, "Free Cash Flow")),
+        }
+        derived = analyze_from_metrics(ticker, metrics)
+        data = {
+            "ticker": ticker,
+            "metrics": metrics,
+            **derived,
+            "fetched_at": now.isoformat(),
+            "source": "fresh"
+        }
 
-    derived = analyze_from_metrics(ticker, metrics)
+        if cached:
+            cached.data = {
+                "ticker": ticker,
+                "metrics": metrics,
+                "fetched_at": now.isoformat()
+            }
+            cached.last_fetched_at = now
+        else:
+            db.add(FinancialCache(
+                ticker=ticker,
+                data={
+                    "ticker": ticker,
+                    "metrics": metrics,
+                    "fetched_at": now.isoformat()
+                },
+                last_fetched_at=now
+            ))
+        db.commit()
+
+        
+    
+    try:
+        price_data = get_stock_price(ticker)
+    except Exception as e:
+        price_data = {"error": f"Could not fetch stock price: {str(e)}"}
+
     return {
         **data,
-        **derived,
-        "source": "fresh"
+        "current_price": price_data
     }

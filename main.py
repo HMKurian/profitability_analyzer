@@ -3,6 +3,7 @@ from database import engine
 from models import Base
 from routes.company import router as company_router
 from fastapi.middleware.cors import CORSMiddleware
+from routes.market import router as market_router
 
 import yfinance as yf
 import numpy as np
@@ -13,6 +14,7 @@ app = FastAPI()
 Base.metadata.create_all(bind=engine)
 
 app.include_router(company_router)
+app.include_router(market_router)
 
 @app.get("/")
 def root():
