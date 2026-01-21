@@ -277,3 +277,4 @@ async def company(ticker: str):
         return analyze_company(ticker)
     except Exception as e:
         return {"error": str(e)}
+
