@@ -3,7 +3,7 @@ from services.stock_price import get_stock_price
 
 router = APIRouter(prefix="/market")
 
-WATCHLIST = ["AAPL", "TSLA", "GOOGL", "AMZN", "MSFT", "META", "DOW", "SPY", "NVDA", "NFLX"]
+WATCHLIST = ["AAPL", "TSLA", "GOOGL", "AMZN", "MSFT", "META", "DOW", "CLSK", "NVDA", "NFLX"]
 
 @router.get("/tickers")
 
