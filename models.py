@@ -1,5 +1,6 @@
-from sqlalchemy import Column, Integer, String, DateTime, JSON
+from sqlalchemy import Column, String, Integer, DateTime, JSON 
 from sqlalchemy.ext.declarative import declarative_base
+import os
 from datetime import datetime
 
 Base = declarative_base()

@@ -271,8 +271,10 @@ def analyze_company(ticker: str):
 # ------------------------
 # API Route
 # ------------------------
+import time
 @app.get("/company/{ticker}")
 async def company(ticker: str):
+    time.sleep(10)
     try:
         return analyze_company(ticker)
     except Exception as e:
