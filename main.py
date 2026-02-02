@@ -274,7 +274,6 @@ def analyze_company(ticker: str):
 import time
 @app.get("/company/{ticker}")
 async def company(ticker: str):
-    time.sleep(10)
     try:
         return analyze_company(ticker)
     except Exception as e:
@@ -291,3 +290,11 @@ def get_market_tickers():
         "AMZN",
         "META",
     ]
+
+@app.get("/ping")
+def ping():
+    return {"status": "ok"}
+
+
+
+#test comment
