@@ -1,6 +1,10 @@
 from fastapi import FastAPI
+from fastapi import Depends
+from sqlalchemy.orm import Session
+from sqlalchemy import text
 from database import engine
 from models import Base
+from db import get_db
 from routes.company import router as company_router
 from fastapi.middleware.cors import CORSMiddleware
 from routes.market import router as market_router
@@ -291,10 +295,13 @@ def get_market_tickers():
         "META",
     ]
 
+
 @app.get("/ping")
 def ping():
     return {"status": "ok"}
 
 
-
-#test comment
+@app.get("/warmup")
+def warmup(db: Session = Depends(get_db)):
+    result = db.execute(text("SELECT 1")).scalar()
+    return {"db_result": result}
