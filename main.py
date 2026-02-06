@@ -296,12 +296,12 @@ def get_market_tickers():
     ]
 
 
-@app.get("/ping")
+@app.get("/ping",methods=["GET", "HEAD"])
 def ping():
     return {"status": "ok"}
 
 
-@app.get("/warmup")
+@app.get("/warmup",methods=["GET", "HEAD"])
 def warmup(db: Session = Depends(get_db)):
     result = db.execute(text("SELECT 1")).scalar()
     return {"db_result": result}
