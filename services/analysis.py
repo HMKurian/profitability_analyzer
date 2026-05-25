@@ -129,7 +129,7 @@ def recommendation_score(metrics, runway, trajectory, red_flags, turnaround_sign
     return {"score": score, "recommendation": label}
 
 
-def analyze_from_metrics(ticker: str, metrics):
+def analyze_company(ticker: str):
     stock = yf.Ticker(ticker)
 
     income_q = stock.quarterly_financials.T
@@ -147,6 +147,8 @@ def analyze_from_metrics(ticker: str, metrics):
     operating_margin = (operating_income / revenue * 100) if revenue else None
 
     profitable = bool(net_income > 0 and operating_cf > 0)
+    #print(profitable)
+
 
     # ------------------------
     # Red Flags
@@ -299,3 +301,6 @@ def analyze_from_metrics(ticker: str, metrics):
         "recommendation": recommendation
 
     }
+
+
+#print(analyze_company("AAPL"))

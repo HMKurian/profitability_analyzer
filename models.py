@@ -13,3 +13,11 @@ class FinancialCache(Base):
     data = Column(JSON, nullable=False)
     last_fetched_at = Column(DateTime, default=datetime.utcnow)
 
+
+class CompanyDescription(Base):
+    __tablename__ = 'company_description'
+
+    ticker = Column(String, primary_key=True)
+    description = Column(String)
+    updated_at = Column(DateTime)
+

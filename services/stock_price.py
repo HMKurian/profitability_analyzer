@@ -1,11 +1,10 @@
 #stock price fetching + caching + TTL
-
 import os
-from time import time
 import requests
+import pytz
+from time import time
 from dotenv import load_dotenv
 from datetime import datetime, time as dt_time
-import pytz
 
 load_dotenv()
 

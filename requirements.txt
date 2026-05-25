@@ -6,3 +6,4 @@ yfinance
 pandas
 numpy
 python-dotenv
+finnhub-python

@@ -2,7 +2,7 @@ import math
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
-from services.analysis import analyze_from_metrics
+from services.analysis import analyze_company
 from services.stock_price import get_stock_price
 
 import yfinance as yf
@@ -40,7 +40,7 @@ def get_company(ticker: str, db: Session = Depends(get_db)):
     
     if (cached and cached.data and "metrics" in cached.data and cached.last_fetched_at and now - cached.last_fetched_at < CACHE_TTL):
         metrics = cached.data["metrics"]
-        derived = analyze_from_metrics(ticker, metrics)
+        derived = analyze_company(ticker)
         
         data = {
             **cached.data,
@@ -57,7 +57,7 @@ def get_company(ticker: str, db: Session = Depends(get_db)):
             "operating_cash_flow_ttm": safe_float(safe_get(stock.cashflow, "Total Cash from Operating Activities")),
             "free_cash_flow_ttm": safe_float(safe_get(stock.cashflow, "Free Cash Flow")),
         }
-        derived = analyze_from_metrics(ticker, metrics)
+        derived = analyze_company(ticker)
         data = {
             "ticker": ticker,
             "metrics": metrics,
