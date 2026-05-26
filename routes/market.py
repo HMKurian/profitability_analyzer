@@ -5,8 +5,9 @@ router = APIRouter(prefix="/market")
 
 WATCHLIST = ["AAPL", "TSLA", "GOOGL", "AMZN", "MSFT", "META", "DOW", "CLSK", "NVDA", "NFLX"]
 
-@router.get("/tickers")
+from services.stock_price import API_CALL_COUNTER, get_stock_price
 
+@router.get("/tickers")
 def get_market_tickers():
     results = []
 
@@ -21,5 +22,7 @@ def get_market_tickers():
             "price": price_data["price"],
             "change_percent": price_data["change_percent"]
         })
+
+    #print("FINNHUB API CALLS THIS REQUEST:", API_CALL_COUNTER)
 
     return results

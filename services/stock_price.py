@@ -1,11 +1,12 @@
-#stock price fetching + caching + TTL
 
+API_CALL_COUNTER = 0
+#stock price fetching + caching + TTL
 import os
-from time import time
 import requests
+import pytz
+from time import time
 from dotenv import load_dotenv
 from datetime import datetime, time as dt_time
-import pytz
 
 load_dotenv()
 
@@ -34,6 +35,8 @@ FINNHUB_API_KEY = os.getenv("FINNHUB_API_KEY")
 
 
 def fetch_price_from_finnhub(symbol: str):
+    global API_CALL_COUNTER
+    API_CALL_COUNTER += 1
     symbol = symbol.upper()
     url = f"https://finnhub.io/api/v1/quote?symbol={symbol}&token={FINNHUB_API_KEY}"
     response = requests.get(url)
