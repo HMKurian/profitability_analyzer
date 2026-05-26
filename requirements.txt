@@ -7,3 +7,5 @@ pandas
 numpy
 python-dotenv
 finnhub-python
+requests
+beautifulsoup4
