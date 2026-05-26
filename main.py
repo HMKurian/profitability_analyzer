@@ -96,6 +96,7 @@ def get_company_news(ticker: str):
 
 @app.get('/description')
 def get_description(ticker:str):
-    return description(ticker)
+    result = description(ticker)
+    return {"description": result}
 
 
